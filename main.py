@@ -1,6 +1,5 @@
 # main.py
 import ttkbootstrap as ttk
-from ttkbootstrap.constants import *
 from utils.logger import logger
 from components.styles import apply_styles
 from components.buttons import ModernButton, BackButton, DangerButton
@@ -8,11 +7,10 @@ from components.inputs import LabeledEntry
 from components.cards import Card
 
 # Modelos
-from models.user import User
-from models.product import Product
 from models.dish import Dish
+from models.user import User
 from models.sale import Sale
-
+from models.product import Product
 # Configuración DB
 from modules.models.abs.database import Database
 from modules.config import get_db_path
@@ -70,7 +68,9 @@ class PizzeriaApp:
             return
 
         if self.user_model.check_login(username, password):
-            logger.info(f"Usuario '{username}' logueado correctamente como '{self.user_model.role}'")
+            logger.info("Usuario '%s' logueado correctamente como '%s'", 
+                        username, self.user_model.role)
+            
             if self.user_model.role == "admin":
                 self.admin_window()
             else:
@@ -79,7 +79,6 @@ class PizzeriaApp:
             logger.warning(f"Intento de login fallido para usuario: {username}")
             ttk.dialogs.Messagebox.show_error("Credenciales incorrectas", "Error")
 
-    # -------------------- ADMIN --------------------
     def admin_window(self):
         self.clear_window()
         card = Card(self.root, "👑 Panel de Administrador")
@@ -89,7 +88,6 @@ class PizzeriaApp:
         ModernButton(card, "📈 Reportes de Ganancias", self.report_window)
         DangerButton(card, "🚪 Cerrar sesión", self.login_window)
     
-    # -------------------- EMPLEADO --------------------
     def employee_window(self):
         self.clear_window()
         card = Card(self.root, "🧑‍🍳 Panel de Empleado")
@@ -103,7 +101,8 @@ class PizzeriaApp:
         self.dish_context_menu.add_command(label="✏️ Editar", command=self.edit_selected_dish)
         self.dish_context_menu.add_command(label="👁️ Ver ingredientes", command=self.view_dish_ingredients)
         self.dish_context_menu.add_separator()
-        self.dish_context_menu.add_command(label="🗑️ Eliminar", command=self.delete_selected_dish, foreground="red")
+        self.dish_context_menu.add_command(label="🗑️ Eliminar", 
+                                           command=self.delete_selected_dish, foreground="red")
     
     def show_dish_context_menu(self, event):
         """Muestra el menú contextual si hay un ítem seleccionado"""

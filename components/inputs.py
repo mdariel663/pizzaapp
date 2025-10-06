@@ -1,4 +1,5 @@
 import ttkbootstrap as ttk
+
 class LabeledEntry(ttk.Frame):
     def __init__(self, parent, label_text, show=None, initial_value=""):
         super().__init__(parent)

@@ -35,7 +35,7 @@ class Dish:
                     "UPDATE dishes SET name = ?, sale_price = ? WHERE id = ?",
                     (name, price, dish_id)
                 )
-                self.db.conn.commit()
+        self.db.conn.commit()
 
     def get_dish_by_name(self, name):
         self.db.cur.execute("SELECT id, name, sale_price FROM dishes WHERE name = ?", (name,))
