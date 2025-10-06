@@ -23,7 +23,23 @@ class Dish:
         """)
         self.db.conn.commit()
         logger.info("Tablas 'dishes' y 'dish_ingredients' creadas/verificadas")
+    
+    
+    def delete_from_id(self, dish_id):
+        # Gracias a ON DELETE CASCADE, los ingredientes se borran solos
+        self.db.cur.execute("DELETE FROM dishes WHERE id = ?", (dish_id,))
+        self.db.conn.commit()
+    
+    def update_dish(self, name, price, dish_id):
+        self.db.cur.execute(
+                    "UPDATE dishes SET name = ?, sale_price = ? WHERE id = ?",
+                    (name, price, dish_id)
+                )
+                self.db.conn.commit()
 
+    def get_dish_by_name(self, name):
+        self.db.cur.execute("SELECT id, name, sale_price FROM dishes WHERE name = ?", (name,))
+        return self.db.cur.fetchone()
     def add_dish(self, name, sale_price):
         try:
             self.db.cur.execute("INSERT INTO dishes (name, sale_price) VALUES (?, ?)", (name, sale_price))

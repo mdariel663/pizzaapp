@@ -1,15 +1,14 @@
 import ttkbootstrap as ttk
+class LabeledEntry(ttk.Frame):
+    def __init__(self, parent, label_text, show=None, initial_value=""):
+        super().__init__(parent)
+        self.pack(fill="x", pady=2)
 
-class LabeledEntry:
-    def __init__(self, parent, label_text, show=None, **kwargs):
-        frame = ttk.Frame(parent)
-        frame.pack(fill="x", pady=5, padx=10)
-
-        label = ttk.Label(frame, text=label_text, font=("Helvetica", 10))
-        label.pack(anchor="w")
-
-        self.entry = ttk.Entry(frame, show=show, **kwargs)
+        ttk.Label(self, text=label_text).pack(anchor="w")
+        self.entry = ttk.Entry(self, show=show)
         self.entry.pack(fill="x", pady=(2, 0))
+        if initial_value:
+            self.entry.insert(0, initial_value)
 
     def get(self):
         return self.entry.get()
