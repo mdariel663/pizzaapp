@@ -9,17 +9,28 @@ class Product:
                 name TEXT NOT NULL UNIQUE,
                 quantity REAL NOT NULL DEFAULT 0,
                 unit TEXT DEFAULT 'unidad',
-                cost_per_unit REAL NOT NULL
+                cost_per_unit REAL NOT NULL,
+                sellable INTEGER NOT NULL DEFAULT 0
             )
         """)
         self.db.conn.commit()
+        # Ensure compatibility with older DBs: add 'sellable' column if missing
+        try:
+            self.db.cur.execute("PRAGMA table_info(products)")
+            cols = [r[1] for r in self.db.cur.fetchall()]
+            if 'sellable' not in cols:
+                self.db.cur.execute("ALTER TABLE products ADD COLUMN sellable INTEGER NOT NULL DEFAULT 0")
+                self.db.conn.commit()
+        except Exception:
+            # If the ALTER fails for any reason, ignore to keep app usable
+            pass
         logger.info("Tabla 'products' (insumos) creada/verificada")
 
-    def add(self, name, quantity, unit, cost_per_unit):
+    def add(self, name, quantity, unit, cost_per_unit, sellable=0):
         try:
             self.db.cur.execute(
-                "INSERT INTO products (name, quantity, unit, cost_per_unit) VALUES (?, ?, ?, ?)",
-                (name, quantity, unit, cost_per_unit)
+                "INSERT INTO products (name, quantity, unit, cost_per_unit, sellable) VALUES (?, ?, ?, ?, ?)",
+                (name, quantity, unit, cost_per_unit, int(bool(sellable)))
             )
             self.db.conn.commit()
             logger.info(f"Insumo agregado: {name} ({quantity} {unit})")
@@ -29,7 +40,7 @@ class Product:
             return None
 
     def get_all(self):
-        self.db.cur.execute("SELECT id, name, quantity, unit, cost_per_unit FROM products")
+        self.db.cur.execute("SELECT id, name, quantity, unit, cost_per_unit, sellable FROM products")
         return self.db.cur.fetchall()
 
     def update_stock(self, product_id, new_quantity):
@@ -38,5 +49,5 @@ class Product:
         logger.info(f"Stock actualizado para insumo ID {product_id}: {new_quantity}")
 
     def get_by_id(self, product_id):
-        self.db.cur.execute("SELECT id, name, quantity, unit, cost_per_unit FROM products WHERE id = ?", (product_id,))
-        return self.db.cur.fetchone()  # (id, name, quantity, unit, cost)
+        self.db.cur.execute("SELECT id, name, quantity, unit, cost_per_unit, sellable FROM products WHERE id = ?", (product_id,))
+        return self.db.cur.fetchone()  # (id, name, quantity, unit, cost, sellable)

@@ -9,6 +9,7 @@ class Sale:
             CREATE TABLE IF NOT EXISTS sales (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 dish_id INTEGER NOT NULL,
+                product_id INTEGER DEFAULT NULL,
                 dish_name TEXT NOT NULL,
                 quantity INTEGER NOT NULL,
                 total REAL NOT NULL,
@@ -17,18 +18,34 @@ class Sale:
             )
         """)
         self.db.conn.commit()
+        # Add product_id column to existing table if missing (lightweight migration)
+        try:
+            self.db.cur.execute("PRAGMA table_info(sales)")
+            cols = [r[1] for r in self.db.cur.fetchall()]
+            if 'product_id' not in cols:
+                self.db.cur.execute("ALTER TABLE sales ADD COLUMN product_id INTEGER DEFAULT NULL")
+                self.db.conn.commit()
+        except Exception:
+            pass
         logger.info("Tabla 'sales' creada/verificada")
 
-    def register(self, dish_id, dish_name, quantity, total, ingredients_used):
+    def register(self, item_id, item_name, quantity, total, ingredients_used, is_product=False):
         try:
             # Iniciar transacción
             self.db.conn.execute("BEGIN")
 
             # Registrar la venta
-            self.db.cur.execute(
-                "INSERT INTO sales (dish_id, dish_name, quantity, total) VALUES (?, ?, ?, ?)",
-                (dish_id, dish_name, quantity, total)
-            )
+            if is_product:
+                # For product sales, keep dish_id as 0 (table requires non-null) and store product_id
+                self.db.cur.execute(
+                    "INSERT INTO sales (dish_id, product_id, dish_name, quantity, total) VALUES (?, ?, ?, ?, ?)",
+                    (0, item_id, item_name, quantity, total)
+                )
+            else:
+                self.db.cur.execute(
+                    "INSERT INTO sales (dish_id, dish_name, quantity, total) VALUES (?, ?, ?, ?)",
+                    (item_id, item_name, quantity, total)
+                )
 
             # Para cada ingrediente, obtener stock ACTUAL y descontar
             for product_id, qty_needed_per_unit in ingredients_used:
@@ -50,7 +67,7 @@ class Sale:
 
             # Confirmar transacción
             self.db.conn.commit()
-            logger.info(f"Venta registrada: {quantity}x {dish_name} = ${total:.2f}")
+            logger.info(f"Venta registrada: {quantity}x {item_name} = ${total:.2f}")
             return True
 
         except Exception as e:
