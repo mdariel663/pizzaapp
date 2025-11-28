@@ -43,6 +43,36 @@ class Product:
         self.db.cur.execute("SELECT id, name, quantity, unit, cost_per_unit, sellable FROM products")
         return self.db.cur.fetchall()
 
+    def get_by_name(self, name):
+        self.db.cur.execute(
+            "SELECT id, name, quantity, unit, cost_per_unit, sellable FROM products WHERE name = ?",
+            (name,)
+        )
+        return self.db.cur.fetchone()
+
+    def update_product(self, product_id, name, quantity, unit, cost_per_unit, sellable=0):
+        try:
+            self.db.cur.execute(
+                "UPDATE products SET name = ?, quantity = ?, unit = ?, cost_per_unit = ?, sellable = ? WHERE id = ?",
+                (name, quantity, unit, cost_per_unit, int(bool(sellable)), product_id)
+            )
+            self.db.conn.commit()
+            logger.info(f"Insumo actualizado ID {product_id}: {name}")
+            return True
+        except Exception as e:
+            logger.error(f"Error al actualizar insumo ID {product_id}: {e}")
+            return False
+
+    def delete_from_id(self, product_id):
+        try:
+            self.db.cur.execute("DELETE FROM products WHERE id = ?", (product_id,))
+            self.db.conn.commit()
+            logger.info(f"Insumo eliminado ID {product_id}")
+            return True
+        except Exception as e:
+            logger.error(f"Error al eliminar insumo ID {product_id}: {e}")
+            return False
+
     def update_stock(self, product_id, new_quantity):
         self.db.cur.execute("UPDATE products SET quantity = ? WHERE id = ?", (new_quantity, product_id))
         self.db.conn.commit()
