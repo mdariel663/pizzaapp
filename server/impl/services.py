@@ -9,10 +9,6 @@ from modules.models.abs.database import Database
 from models.product import Product
 from infrastructure.repositories.product_repository_sqlite import SQLiteProductRepository
 from application.services.product_service import ProductService as AppProductService
-from models.unit import Unit
-from models.dish import Dish
-from models.sale import Sale
-from models.user import User
 from infrastructure.repositories.user_repository_sqlite import SQLiteUserRepository
 from application.services.user_service import UserService as AppUserService
 from infrastructure.repositories.unit_repository_sqlite import SQLiteUnitRepository

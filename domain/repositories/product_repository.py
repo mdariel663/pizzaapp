@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List, Optional, Tuple
 
-from domain.entities.product import Product
 
 
 class ProductRepository(ABC):

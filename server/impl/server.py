@@ -204,6 +204,6 @@ class RPCServerImpl(ServerInterface):
                 profit = total_sales - total_cost
 
                 return {'total_sales': float(total_sales), 'total_cost': float(total_cost), 'profit': float(profit)}
-            except Exception as e:
+            except Exception:
                 return {'total_sales': 0.0, 'total_cost': 0.0, 'profit': 0.0}
         raise ValueError('Unknown report action')
