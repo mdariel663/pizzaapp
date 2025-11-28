@@ -7,6 +7,8 @@ from server.interfaces.user_service import UserService
 
 from modules.models.abs.database import Database
 from models.product import Product
+from infrastructure.repositories.product_repository_sqlite import SQLiteProductRepository
+from application.services.product_service import ProductService as AppProductService
 from models.unit import Unit
 from models.dish import Dish
 from models.sale import Sale
@@ -17,28 +19,29 @@ from application.services.user_service import UserService as AppUserService
 
 class ProductServiceImpl(ProductService):
     def __init__(self, db: Database):
-        self._model = Product(db)
+        repo = SQLiteProductRepository(db)
+        self._service = AppProductService(repo)
 
     def add(self, name: str, quantity: float, unit: str, cost_per_unit: float, sellable: int = 0) -> Optional[int]:
-        return self._model.add(name, quantity, unit, cost_per_unit, sellable)
+        return self._service.add(name, quantity, unit, cost_per_unit, sellable)
 
     def get_all(self) -> List[Tuple]:
-        return self._model.get_all()
+        return self._service.get_all()
 
     def get_by_name(self, name: str) -> Optional[Tuple]:
-        return self._model.get_by_name(name)
+        return self._service.get_by_name(name)
 
     def update(self, product_id: int, name: str, quantity: float, unit: str, cost_per_unit: float, sellable: int = 0) -> bool:
-        return self._model.update_product(product_id, name, quantity, unit, cost_per_unit, sellable)
+        return self._service.update(product_id, name, quantity, unit, cost_per_unit, sellable)
 
     def delete(self, product_id: int) -> bool:
-        return self._model.delete_from_id(product_id)
+        return self._service.delete(product_id)
 
     def update_stock(self, product_id: int, new_quantity: float):
-        return self._model.update_stock(product_id, new_quantity)
+        return self._service.update_stock(product_id, new_quantity)
 
     def get_by_id(self, product_id: int) -> Optional[Tuple]:
-        return self._model.get_by_id(product_id)
+        return self._service.get_by_id(product_id)
 
 
 class UnitServiceImpl(UnitService):
