@@ -1,0 +1,96 @@
+from typing import List, Optional, Tuple
+from server.interfaces.product_service import ProductService
+from server.interfaces.unit_service import UnitService
+from server.interfaces.dish_service import DishService
+from server.interfaces.sale_service import SaleService
+from server.interfaces.user_service import UserService
+
+from modules.models.abs.database import Database
+from models.product import Product
+from models.unit import Unit
+from models.dish import Dish
+from models.sale import Sale
+from models.user import User
+
+
+class ProductServiceImpl(ProductService):
+    def __init__(self, db: Database):
+        self._model = Product(db)
+
+    def add(self, name: str, quantity: float, unit: str, cost_per_unit: float, sellable: int = 0) -> Optional[int]:
+        return self._model.add(name, quantity, unit, cost_per_unit, sellable)
+
+    def get_all(self) -> List[Tuple]:
+        return self._model.get_all()
+
+    def get_by_name(self, name: str) -> Optional[Tuple]:
+        return self._model.get_by_name(name)
+
+    def update(self, product_id: int, name: str, quantity: float, unit: str, cost_per_unit: float, sellable: int = 0) -> bool:
+        return self._model.update_product(product_id, name, quantity, unit, cost_per_unit, sellable)
+
+    def delete(self, product_id: int) -> bool:
+        return self._model.delete_from_id(product_id)
+
+    def update_stock(self, product_id: int, new_quantity: float):
+        return self._model.update_stock(product_id, new_quantity)
+
+    def get_by_id(self, product_id: int) -> Optional[Tuple]:
+        return self._model.get_by_id(product_id)
+
+
+class UnitServiceImpl(UnitService):
+    def __init__(self, db: Database):
+        self._model = Unit(db)
+
+    def get_active_unit_names(self) -> List[str]:
+        return self._model.get_active_unit_names()
+
+    def get_all(self) -> List[Tuple]:
+        return self._model.get_all()
+
+    def add(self, name: str, active: int = 1) -> Optional[int]:
+        return self._model.add(name, active)
+
+    def set_active(self, name: str, active: int = 1) -> bool:
+        return self._model.set_active(name, active)
+
+
+class DishServiceImpl(DishService):
+    def __init__(self, db: Database):
+        self._model = Dish(db)
+
+    def add_dish(self, name: str, sale_price: float) -> Optional[int]:
+        return self._model.add_dish(name, sale_price)
+
+    def add_ingredient_to_dish(self, dish_id: int, product_id: int, quantity_needed: float) -> bool:
+        return self._model.add_ingredient_to_dish(dish_id, product_id, quantity_needed)
+
+    def get_ingredients_for_dish(self, dish_id: int) -> List[Tuple]:
+        return self._model.get_ingredients_for_dish(dish_id)
+
+    def get_all_dishes(self) -> List[Tuple]:
+        return self._model.get_all_dishes()
+
+    def delete_from_id(self, dish_id: int):
+        return self._model.delete_from_id(dish_id)
+
+
+class SaleServiceImpl(SaleService):
+    def __init__(self, db: Database, product_model: Product):
+        # Sale needs product model for stock updates
+        self._model = Sale(db, product_model)
+
+    def register(self, dish_id: int, name: str, quantity: int, total: float, ingredients_used: List[Tuple[int, float]], is_product: bool = False) -> bool:
+        return self._model.register(dish_id, name, quantity, total, ingredients_used, is_product)
+
+
+class UserServiceImpl(UserService):
+    def __init__(self, db: Database):
+        self._model = User(db)
+
+    def check_login(self, username: str, password: str) -> bool:
+        return self._model.check_login(username, password)
+
+    def create(self, username: str, password: str, role: str) -> Optional[int]:
+        return self._model.create(username, password, role)

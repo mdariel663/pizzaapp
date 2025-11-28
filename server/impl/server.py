@@ -3,25 +3,49 @@ import threading
 import json
 from utils.logger import logger
 from modules.models.abs.database import Database
-from models.unit import Unit
-from models.product import Product
-from models.dish import Dish
-from models.sale import Sale
-from models.user import User
 from server.interfaces import ServerInterface
+from server.impl import services as impl_services
 
 
 class RPCServerImpl(ServerInterface):
-    def __init__(self, db_path, host='127.0.0.1', port=6000):
+    def __init__(
+        self,
+        db_path,
+        host='127.0.0.1',
+        port=6000,
+        product_service=None,
+        unit_service=None,
+        dish_service=None,
+        sale_service=None,
+        user_service=None,
+    ):
         self.host = host
         self.port = port
         self.db = Database(db_path)
-        # instantiate server-side models
-        self.unit_model = Unit(self.db)
-        self.product_model = Product(self.db)
-        self.dish_model = Dish(self.db)
-        self.user_model = User(self.db)
-        self.sale_model = Sale(self.db, self.product_model)
+
+        # Allow dependency injection of service implementations. If not
+        # provided, create default implementations that adapt existing
+        # model classes.
+        self.product_service = (
+            product_service if product_service is not None else impl_services.ProductServiceImpl(self.db)
+        )
+        self.unit_service = (
+            unit_service if unit_service is not None else impl_services.UnitServiceImpl(self.db)
+        )
+        self.dish_service = (
+            dish_service if dish_service is not None else impl_services.DishServiceImpl(self.db)
+        )
+        # SaleServiceImpl requires a product model; pass the underlying model
+        # instance used by ProductServiceImpl if needed.
+        if sale_service is not None:
+            self.sale_service = sale_service
+        else:
+            # product impl keeps a Product model instance at _model
+            prod_model = getattr(self.product_service, "_model", None)
+            self.sale_service = impl_services.SaleServiceImpl(self.db, prod_model)
+
+        self.user_service = user_service if user_service is not None else impl_services.UserServiceImpl(self.db)
+
         self._stop = threading.Event()
 
     def start(self):
@@ -88,51 +112,51 @@ class RPCServerImpl(ServerInterface):
     # Handlers delegated to models (same as previous RPC server)
     def _handle_product(self, action, params):
         if action == 'add':
-            return self.product_model.add(params.get('name'), params.get('quantity', 0), params.get('unit'), params.get('cost_per_unit', 0), params.get('sellable', 0))
+            return self.product_service.add(params.get('name'), params.get('quantity', 0), params.get('unit'), params.get('cost_per_unit', 0), params.get('sellable', 0))
         if action == 'get_all':
-            return self.product_model.get_all()
+            return self.product_service.get_all()
         if action == 'get_by_name':
-            return self.product_model.get_by_name(params.get('name'))
+            return self.product_service.get_by_name(params.get('name'))
         if action == 'update':
-            return self.product_model.update_product(params.get('id'), params.get('name'), params.get('quantity'), params.get('unit'), params.get('cost_per_unit'), params.get('sellable', 0))
+            return self.product_service.update(params.get('id'), params.get('name'), params.get('quantity'), params.get('unit'), params.get('cost_per_unit'), params.get('sellable', 0))
         if action == 'delete':
-            return self.product_model.delete_from_id(params.get('id'))
+            return self.product_service.delete(params.get('id'))
         if action == 'update_stock':
-            return self.product_model.update_stock(params.get('id'), params.get('new_quantity'))
+            return self.product_service.update_stock(params.get('id'), params.get('new_quantity'))
         if action == 'get_by_id':
-            return self.product_model.get_by_id(params.get('id'))
+            return self.product_service.get_by_id(params.get('id'))
         raise ValueError('Unknown product action')
 
     def _handle_unit(self, action, params):
         if action == 'get_active_unit_names':
-            return self.unit_model.get_active_unit_names()
+            return self.unit_service.get_active_unit_names()
         if action == 'get_all':
-            return self.unit_model.get_all()
+            return self.unit_service.get_all()
         if action == 'add':
-            return self.unit_model.add(params.get('name'), params.get('active', 1))
+            return self.unit_service.add(params.get('name'), params.get('active', 1))
         if action == 'set_active':
-            return self.unit_model.set_active(params.get('name'), params.get('active', 1))
+            return self.unit_service.set_active(params.get('name'), params.get('active', 1))
         raise ValueError('Unknown unit action')
 
     def _handle_dish(self, action, params):
         if action == 'get_all_dishes':
-            return self.dish_model.get_all_dishes()
+            return self.dish_service.get_all_dishes()
         if action == 'add_dish':
-            return self.dish_model.add_dish(params.get('name'), params.get('price'))
+            return self.dish_service.add_dish(params.get('name'), params.get('price'))
         if action == 'add_ingredient_to_dish':
-            return self.dish_model.add_ingredient_to_dish(params.get('dish_id'), params.get('product_id'), params.get('quantity_needed'))
+            return self.dish_service.add_ingredient_to_dish(params.get('dish_id'), params.get('product_id'), params.get('quantity_needed'))
         if action == 'get_ingredients_for_dish':
-            return self.dish_model.get_ingredients_for_dish(params.get('dish_id'))
+            return self.dish_service.get_ingredients_for_dish(params.get('dish_id'))
         raise ValueError('Unknown dish action')
 
     def _handle_sale(self, action, params):
         if action == 'register':
-            return self.sale_model.register(params.get('dish_id'), params.get('name'), params.get('quantity'), params.get('total'), params.get('ingredients_used'), params.get('is_product', False))
+            return self.sale_service.register(params.get('dish_id'), params.get('name'), params.get('quantity'), params.get('total'), params.get('ingredients_used'), params.get('is_product', False))
         raise ValueError('Unknown sale action')
 
     def _handle_user(self, action, params):
         if action == 'check_login':
-            return self.user_model.check_login(params.get('username'), params.get('password'))
+            return self.user_service.check_login(params.get('username'), params.get('password'))
         if action == 'create':
-            return self.user_model.create(params.get('username'), params.get('password'), params.get('role'))
+            return self.user_service.create(params.get('username'), params.get('password'), params.get('role'))
         raise ValueError('Unknown user action')

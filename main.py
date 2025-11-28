@@ -1021,7 +1021,32 @@ class PizzeriaApp:
 
 # ===================== RUN APP =====================
 if __name__ == "__main__":
-    # Create main window with theme specified
-    root = ttk.Window(themename="cosmo")
-    app = PizzeriaApp(root)
-    root.mainloop()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('-p', '--port', type=int, help='Start RPC server only on given port (no UI)')
+    args = parser.parse_args()
+
+    if args.port:
+        # RPC-only mode
+        rpc_server = RPCServer(DB_PATH, host='127.0.0.1', port=args.port)
+        rpc_server.start()
+        logger.info(f"RPC-only mode: server started on port {args.port}")
+        try:
+            import time
+            while True:
+                time.sleep(1)
+        except KeyboardInterrupt:
+            rpc_server.stop()
+    else:
+        # Start server in background and launch the client UI
+        rpc_server = RPCServer(DB_PATH, host='127.0.0.1', port=6000)
+        rpc_server.start()
+        # Launch the client UI from client.app
+        try:
+            from client.app import run_ui
+            run_ui()
+        except Exception:
+            # Fallback to previous in-file UI if client.app not ready
+            root = ttk.Window(themename="cosmo")
+            app = PizzeriaApp(root)
+            root.mainloop()
