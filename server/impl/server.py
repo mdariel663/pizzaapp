@@ -168,9 +168,8 @@ class RPCServerImpl(ServerInterface):
         if action == 'get_role':
             # Return role for a username (used by client facade to mirror previous UX)
             try:
-                self.db.cur.execute("SELECT role FROM users WHERE username=?", (params.get('username'),))
-                r = self.db.cur.fetchone()
-                return r[0] if r else None
+                # Delegate to application/service layer instead of raw SQL to follow DDD
+                return self.user_service.get_role(params.get('username'))
             except Exception:
                 return None
         raise ValueError('Unknown user action')
