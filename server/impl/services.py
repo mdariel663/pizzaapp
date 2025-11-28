@@ -17,6 +17,10 @@ from infrastructure.repositories.user_repository_sqlite import SQLiteUserReposit
 from application.services.user_service import UserService as AppUserService
 from infrastructure.repositories.unit_repository_sqlite import SQLiteUnitRepository
 from application.services.unit_service import UnitService as AppUnitService
+from infrastructure.repositories.dish_repository_sqlite import SQLiteDishRepository
+from application.services.dish_service import DishService as AppDishService
+from infrastructure.repositories.sale_repository_sqlite import SQLiteSaleRepository
+from application.services.sale_service import SaleService as AppSaleService
 
 
 class ProductServiceImpl(ProductService):
@@ -66,37 +70,39 @@ class UnitServiceImpl(UnitService):
 
 class DishServiceImpl(DishService):
     def __init__(self, db: Database):
-        self._model = Dish(db)
+        repo = SQLiteDishRepository(db)
+        self._service = AppDishService(repo)
 
     def add_dish(self, name: str, sale_price: float) -> Optional[int]:
-        return self._model.add_dish(name, sale_price)
+        return self._service.add_dish(name, sale_price)
 
     def add_ingredient_to_dish(self, dish_id: int, product_id: int, quantity_needed: float) -> bool:
-        return self._model.add_ingredient_to_dish(dish_id, product_id, quantity_needed)
+        return self._service.add_ingredient_to_dish(dish_id, product_id, quantity_needed)
 
     def get_ingredients_for_dish(self, dish_id: int) -> List[Tuple]:
-        return self._model.get_ingredients_for_dish(dish_id)
+        return self._service.get_ingredients_for_dish(dish_id)
 
     def get_all_dishes(self) -> List[Tuple]:
-        return self._model.get_all_dishes()
+        return self._service.get_all_dishes()
 
     def delete_from_id(self, dish_id: int):
-        return self._model.delete_from_id(dish_id)
+        return self._service.delete_from_id(dish_id)
     
     def update_dish(self, name: str, price: float, dish_id: int):
-        return self._model.update_dish(name, price, dish_id)
+        return self._service.update_dish(name, price, dish_id)
 
     def get_dish_by_name(self, name: str):
-        return self._model.get_dish_by_name(name)
+        return self._service.get_dish_by_name(name)
 
 
 class SaleServiceImpl(SaleService):
     def __init__(self, db: Database, product_model: Product):
-        # Sale needs product model for stock updates
-        self._model = Sale(db, product_model)
+        # Use repository which wraps the raw Sale model (it handles stock updates via product_model)
+        repo = SQLiteSaleRepository(db, product_model)
+        self._service = AppSaleService(repo)
 
     def register(self, dish_id: int, name: str, quantity: int, total: float, ingredients_used: List[Tuple[int, float]], is_product: bool = False) -> bool:
-        return self._model.register(dish_id, name, quantity, total, ingredients_used, is_product)
+        return self._service.register(dish_id, name, quantity, total, ingredients_used, is_product)
 
 
 class UserServiceImpl(UserService):
