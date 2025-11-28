@@ -1,1 +1,2 @@
 ttkbootstrap>=1.10.0
+# ruff and pre-commit are developer tools; kept out of main requirements

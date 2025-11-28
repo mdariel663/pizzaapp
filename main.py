@@ -65,6 +65,7 @@ except Exception:
             return "OK" if result else "Cancel"
 
     ttk.dialogs.Messagebox = _MessageboxWrapperFallback
+import argparse
 from utils.logger import logger
 from components.styles import apply_styles
 from components.buttons import ModernButton, BackButton, DangerButton
@@ -75,7 +76,10 @@ from components.cards import Card
 from models.dish import Dish
 from models.user import User
 from models.sale import Sale
-from models.product import Product
+from models.remote_product import ProductClient
+from models.remote_unit import UnitClient
+from modules.rpc_server import RPCServer
+from modules.rpc_client import RPCClient
 # Configuración DB
 from modules.models.abs.database import Database
 from modules.config import get_db_path
@@ -83,9 +87,37 @@ from modules.config import get_db_path
 DB_PATH = get_db_path()
 db = Database(DB_PATH)
 
+# Parse CLI args: allow running in RPC-only mode with custom port
+parser = argparse.ArgumentParser(add_help=False)
+parser.add_argument('-p', '--port', type=int, help='Start RPC server only on given port (no UI)')
+args, _ = parser.parse_known_args()
+
 # Modelos con inyección de dependencias
 user_model = User(db)
-product_model = Product(db)
+
+if args.port:
+    # RPC-only mode: start server and exit (no UI)
+    rpc_server = RPCServer(DB_PATH, host='127.0.0.1', port=args.port)
+    rpc_server.start()
+    logger.info(f"RPC-only mode: server started on port {args.port}. Exiting main UI launcher.")
+    # Keep process alive until keyboard interrupt
+    try:
+        while True:
+            import time
+            time.sleep(1)
+    except KeyboardInterrupt:
+        rpc_server.stop()
+        logger.info("RPC server stopped via KeyboardInterrupt")
+    raise SystemExit(0)
+
+# Start in-process RPC server to host the application logic and models
+rpc_server = RPCServer(DB_PATH, host='127.0.0.1', port=6000)
+rpc_server.start()
+
+# RPC client and remote model facades (adhere to original model API)
+rpc = RPCClient(host='127.0.0.1', port=6000)
+unit_model = UnitClient(rpc)
+product_model = ProductClient(rpc)
 dish_model = Dish(db)
 sale_model = Sale(db, product_model)
 
@@ -102,6 +134,7 @@ class PizzeriaApp:
         # Guardar referencias a modelos
         self.user_model = user_model
         self.product_model = product_model
+        self.unit_model = unit_model
         self.dish_model = dish_model
         self.sale_model = sale_model
 
@@ -407,7 +440,17 @@ class PizzeriaApp:
 
         name_input = LabeledEntry(main_frame, "Nombre del Insumo", initial_value=old_name)
         qty_input = LabeledEntry(main_frame, "Cantidad", initial_value=str(old_qty))
-        unit_input = LabeledEntry(main_frame, "Unidad", initial_value=old_unit)
+        # Unidad: usar combobox con unidades activas, incluir la unidad actual si no está en la lista
+        try:
+            units = self.unit_model.get_active_unit_names() or []
+        except Exception:
+            units = []
+        if old_unit and old_unit not in units:
+            units = [old_unit] + units
+        unit_var = ttk.StringVar(value=old_unit or (units[0] if units else "unidad"))
+        ttk.Label(main_frame, text="Unidad").pack(anchor="w")
+        unit_cb = ttk.Combobox(main_frame, textvariable=unit_var, values=units, state="readonly")
+        unit_cb.pack(fill="x", pady=(2, 8))
         cost_input = LabeledEntry(main_frame, "Costo por Unidad", initial_value=str(old_cost))
         sellable_var = ttk.IntVar(value=1 if old_sellable else 0)
         sellable_check = ttk.Checkbutton(main_frame, text="Vendible individualmente", variable=sellable_var)
@@ -417,7 +460,7 @@ class PizzeriaApp:
             try:
                 name = name_input.get().strip()
                 qty = float(qty_input.get())
-                unit = unit_input.get().strip() or "unidad"
+                unit = unit_var.get().strip() or "unidad"
                 cost = float(cost_input.get())
 
                 if not name:
@@ -615,8 +658,16 @@ class PizzeriaApp:
         logger.info("Created name_input")
         qty_input = LabeledEntry(form_frame, "Cantidad Inicial")
         logger.info("Created qty_input")
-        unit_input = LabeledEntry(form_frame, "Unidad (kg, L, unidad...)")
-        logger.info("Created unit_input")
+        # Unidad: cargar las unidades permitidas desde la DB y mostrarlas en un Combobox
+        try:
+            units = self.unit_model.get_active_unit_names() or []
+        except Exception:
+            units = []
+        unit_var = ttk.StringVar(value=units[0] if units else "unidad")
+        ttk.Label(form_frame, text="Unidad").pack(anchor="w")
+        unit_cb = ttk.Combobox(form_frame, textvariable=unit_var, values=units, state="readonly")
+        unit_cb.pack(fill="x", pady=(2, 8))
+        logger.info("Created unit combobox for add product")
         cost_input = LabeledEntry(form_frame, "Costo por Unidad")
         logger.info("Created cost_input")
 
@@ -629,7 +680,7 @@ class PizzeriaApp:
             try:
                 name = name_input.get().strip()
                 qty = float(qty_input.get())
-                unit = unit_input.get().strip() or "unidad"
+                unit = unit_var.get().strip() or "unidad"
                 cost = float(cost_input.get())
 
                 if not name:

@@ -70,9 +70,10 @@ class Dish:
 
     def get_ingredients_for_dish(self, dish_id):
         self.db.cur.execute("""
-            SELECT p.id, p.name, di.quantity_needed, p.unit, p.quantity
+            SELECT p.id, p.name, di.quantity_needed, COALESCE(u.name, 'unidad') as unit, p.quantity
             FROM dish_ingredients di
             JOIN products p ON di.product_id = p.id
+            LEFT JOIN units u ON p.unit_id = u.id
             WHERE di.dish_id = ?
         """, (dish_id,))
         return self.db.cur.fetchall()

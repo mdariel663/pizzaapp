@@ -1,5 +1,4 @@
 import ttkbootstrap as ttk
-from ttkbootstrap.constants import *
 
 class ModernButton(ttk.Button):
     def __init__(self, parent, text, command=None, style="primary", **kwargs):
