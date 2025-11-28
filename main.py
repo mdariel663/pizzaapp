@@ -581,18 +581,24 @@ class PizzeriaApp:
 
     def add_product_window(self):
         logger.info("Opening Add Product window")
-        win = ttk.Toplevel(title="➕ Agregar Insumo")
-        win.geometry("400x400")
-        win.resizable(False, False)
-        win.transient(self.root)
-        # Do NOT call grab_set() here — making this Toplevel non-modal
-        # prevents the whole UI from becoming unresponsive if the
-        # dialog isn't properly released by some platforms or dialog libs.
         try:
-            win.focus_set()
-        except Exception:
-            pass
+            # Use the standard tkinter Toplevel instead of ttkbootstrap's
+            # wrapper. Some environments have caused ttkbootstrap's
+            # Toplevel to set attributes that hang the event loop.
+            win = _tk.Toplevel(self.root)
+            win.title("➕ Agregar Insumo")
+            win.geometry("400x400")
+            win.resizable(False, False)
+            win.transient(self.root)
+            try:
+                win.focus_set()
+            except Exception:
+                logger.debug("Could not focus add product window")
+        except Exception as e:
+            logger.error(f"Failed to create add product Toplevel: {e}")
+            return
 
+        logger.info("Creating add product main frame")
         main_frame = ttk.Frame(win, padding=20)
         main_frame.pack(fill="both", expand=True)
 
@@ -604,14 +610,20 @@ class PizzeriaApp:
         form_frame = ttk.Frame(main_frame)
         form_frame.pack(fill="x", pady=4)
 
+        logger.info("Creating input fields for new product")
         name_input = LabeledEntry(form_frame, "Nombre del Insumo")
+        logger.info("Created name_input")
         qty_input = LabeledEntry(form_frame, "Cantidad Inicial")
+        logger.info("Created qty_input")
         unit_input = LabeledEntry(form_frame, "Unidad (kg, L, unidad...)")
+        logger.info("Created unit_input")
         cost_input = LabeledEntry(form_frame, "Costo por Unidad")
+        logger.info("Created cost_input")
 
         sellable_var = ttk.IntVar(value=0)
         sellable_check = ttk.Checkbutton(main_frame, text="Vendible individualmente", variable=sellable_var)
         sellable_check.pack(anchor="w", pady=(6, 6))
+        logger.info("Created sellable checkbox")
 
         def save_product():
             try:
@@ -628,7 +640,10 @@ class PizzeriaApp:
                     logger.info(f"Product saved via UI: {name}")
                     self.load_products()
                     ttk.dialogs.Messagebox.show_info("Insumo agregado correctamente", "Éxito")
-                    win.destroy()
+                    try:
+                        win.destroy()
+                    except Exception:
+                        logger.debug("Could not destroy add product window cleanly")
                 else:
                     ttk.dialogs.Messagebox.show_error("Error al guardar", "Error")
 
@@ -637,8 +652,22 @@ class PizzeriaApp:
 
         btn_frame = ttk.Frame(main_frame)
         btn_frame.pack(pady=20)
-        ttk.Button(btn_frame, text="💾 Guardar", command=save_product, bootstyle="success", width=15).pack(side="left", padx=5)
-        ttk.Button(btn_frame, text="Cancelar", command=win.destroy, bootstyle="secondary", width=15).pack(side="left", padx=5)
+        try:
+            # Use plain tkinter buttons here to avoid potential ttkbootstrap
+            # styling/initialization issues that can hang in some envs.
+            _tk.Button(btn_frame, text="💾 Guardar", command=save_product, width=15).pack(side="left", padx=5)
+            _tk.Button(btn_frame, text="Cancelar", command=win.destroy, width=15).pack(side="left", padx=5)
+            logger.info("Add product buttons created (tk.Button)")
+        except Exception as e:
+            logger.error(f"Error creating add product buttons: {e}")
+
+        # Ensure the new window is visible and on top
+        try:
+            win.update_idletasks()
+            win.deiconify()
+            win.lift()
+        except Exception:
+            logger.debug("Could not force window to front")
 
         name_input.focus()
 
