@@ -58,24 +58,6 @@ def _build_local_clients(product_service=None, unit_service=None, dish_service=N
 
     return product_model_local, unit_model_local, dish_model_local, sale_model_local, user_model_local
 
-# The client uses RPC only; do not access DB directly here.
-rpc = RPCClient(host='127.0.0.1', port=6000)
-unit_model = UnitClient(rpc)
-product_model = ProductClient(rpc)
-dish_model = DishClient(rpc)
-sale_model = SaleClient(rpc)
-user_model = UserClient(rpc)
-
-
-if __name__ == '__main__':
-    # Quick demo: allow launching the UI with local in-process services instead of RPC
-    import sys
-
-    if '--local' in sys.argv:
-        product_model, unit_model, dish_model, sale_model, user_model = _build_local_clients()
-        print("Running with LocalTransport (in-memory DB). Use --rpc to connect to remote server.")
-    run_ui()
-
 
 class PizzeriaApp:
     # The full UI class is identical to previous implementation in main.py
@@ -102,3 +84,22 @@ def run_ui():
     root = ttk.Window(themename="cosmo")
     _ = PClass(root)
     root.mainloop()
+
+# The client uses RPC only; do not access DB directly here.
+rpc = RPCClient(host='127.0.0.1', port=6000)
+unit_model = UnitClient(rpc)
+product_model = ProductClient(rpc)
+dish_model = DishClient(rpc)
+sale_model = SaleClient(rpc)
+user_model = UserClient(rpc)
+
+
+if __name__ == '__main__':
+    # Quick demo: allow launching the UI with local in-process services instead of RPC
+    import sys
+
+    if '--local' in sys.argv:
+        product_model, unit_model, dish_model, sale_model, user_model = _build_local_clients()
+        print("Running with LocalTransport (in-memory DB). Use --rpc to connect to remote server.")
+    run_ui()
+
