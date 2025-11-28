@@ -15,6 +15,8 @@ from models.sale import Sale
 from models.user import User
 from infrastructure.repositories.user_repository_sqlite import SQLiteUserRepository
 from application.services.user_service import UserService as AppUserService
+from infrastructure.repositories.unit_repository_sqlite import SQLiteUnitRepository
+from application.services.unit_service import UnitService as AppUnitService
 
 
 class ProductServiceImpl(ProductService):
@@ -46,19 +48,20 @@ class ProductServiceImpl(ProductService):
 
 class UnitServiceImpl(UnitService):
     def __init__(self, db: Database):
-        self._model = Unit(db)
+        repo = SQLiteUnitRepository(db)
+        self._service = AppUnitService(repo)
 
     def get_active_unit_names(self) -> List[str]:
-        return self._model.get_active_unit_names()
+        return self._service.get_active_unit_names()
 
     def get_all(self) -> List[Tuple]:
-        return self._model.get_all()
+        return self._service.get_all()
 
     def add(self, name: str, active: int = 1) -> Optional[int]:
-        return self._model.add(name, active)
+        return self._service.add(name, active)
 
     def set_active(self, name: str, active: int = 1) -> bool:
-        return self._model.set_active(name, active)
+        return self._service.set_active(name, active)
 
 
 class DishServiceImpl(DishService):
