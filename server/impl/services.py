@@ -23,6 +23,13 @@ class ProductServiceImpl(ProductService):
     def __init__(self, db: Database):
         repo = SQLiteProductRepository(db)
         self._service = AppProductService(repo)
+        # Expose the underlying raw product model so other services (eg. Sale)
+        # can reuse the same model instance instead of creating another
+        # connection-backed model which may cause locking/contention.
+        try:
+            self._model = getattr(repo, "_raw", None)
+        except Exception:
+            self._model = None
 
     def add(self, name: str, quantity: float, unit: str, cost_per_unit: float, sellable: int = 0) -> Optional[int]:
         return self._service.add(name, quantity, unit, cost_per_unit, sellable)

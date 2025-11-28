@@ -17,5 +17,14 @@ class UserClient:
                 self.role = None
         return ok
 
+    def add(self, username, password, role):
+        return self.rpc.call('user.add', {'username': username, 'password': password, 'role': role})
+
     def create(self, username, password, role):
         return self.rpc.call('user.create', {'username': username, 'password': password, 'role': role})
+
+    def get_all(self):
+        return self.rpc.call('user.get_all')
+
+    def get_role(self):
+        return self.role

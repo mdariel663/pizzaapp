@@ -5,5 +5,18 @@ class SaleClient:
     def __init__(self, rpc: RPCClient):
         self.rpc = rpc
 
-    def register(self, dish_id, name, quantity, total, ingredients_used, is_product=False):
-        return self.rpc.call('sale.register', {'dish_id': dish_id, 'name': name, 'quantity': quantity, 'total': total, 'ingredients_used': ingredients_used, 'is_product': is_product})
+    def register(self, item_id, item_name, quantity, total_amount, ingredients_used, is_product=False):
+        return self.rpc.call('sale.register', {
+            'item_id': item_id,
+            'item_name': item_name,
+            'quantity': quantity,
+            'total_amount': total_amount,
+            'ingredients_used': ingredients_used,
+            'is_product': is_product
+        })
+
+    def get_all(self):
+        return self.rpc.call('sale.get_all')
+
+    def get_summary(self):
+        return self.rpc.call('sale.get_summary')

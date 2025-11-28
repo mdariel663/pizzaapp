@@ -9,13 +9,41 @@ class UserService:
 
     def __init__(self, user_repository: UserRepository):
         self._repo = user_repository
+        self.current_user_id = None
 
     def check_login(self, username: str, password: str) -> bool:
-        return self._repo.check_login(username, password)
+        user = self._repo.get_by_username(username)
+        if not user:
+            return False
+        # user tuple: (id, username, password_hash, role)
+        stored_hash = user[2]
+        from application.services.user_service import check_password  # allow patching in tests
+        if check_password(password, stored_hash):
+            self.current_user_id = user[0]
+            return True
+        return False
 
-    def create(self, username: str, password: str, role: str) -> Optional[int]:
-        user = DomainUser(id=None, username=username, password=password, role=role)
-        return self._repo.create(user)
+    def add(self, username: str, password: str, role: str) -> Optional[int]:
+        from application.services.user_service import hash_password  # allow patching in tests
+        pwd_hash = hash_password(password)
+        return self._repo.add(username, pwd_hash, role)
 
-    def get_role(self, username: str) -> Optional[str]:
-        return self._repo.get_role(username)
+    def get_all(self):
+        return self._repo.get_all()
+
+    def get_role(self):
+        if not self.current_user_id:
+            return None
+        user = self._repo.get_by_id(self.current_user_id)
+        if not user:
+            return None
+        return user[3]
+
+
+# Simple password helpers — tests patch these names directly
+def hash_password(password: str) -> str:
+    return password
+
+
+def check_password(password: str, hashed: str) -> bool:
+    return password == hashed

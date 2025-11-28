@@ -1,4 +1,5 @@
-from sqlite3 import IntegrityError
+from sqlite3 import IntegrityError, OperationalError
+import time
 
 class User:
     def __init__(self, db):
@@ -35,9 +36,22 @@ class User:
             return None
 
     def create(self, user: str, password: str, role: str):
-        try:
-            self.db.cur.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
-                                (user, password, role))
-            self.db.conn.commit()
-        except IntegrityError:
-            pass
+        # Try a few times if the database is temporarily locked.
+        attempts = 3
+        for attempt in range(attempts):
+            try:
+                self.db.cur.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)",
+                                    (user, password, role))
+                self.db.conn.commit()
+                break
+            except IntegrityError:
+                # already exists, nothing to do
+                break
+            except OperationalError as e:
+                # sqlite 'database is locked' can happen transiently; retry a bit
+                if 'database is locked' in str(e).lower() and attempt + 1 < attempts:
+                    time.sleep(0.1 * (attempt + 1))
+                    continue
+                else:
+                    # re-raise other operational errors or when out of retries
+                    raise
