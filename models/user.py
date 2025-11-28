@@ -1,5 +1,4 @@
 from sqlite3 import IntegrityError
-from tkinter import messagebox
 
 class User:
     def __init__(self, db):
@@ -24,8 +23,16 @@ class User:
             self.role = result[0]
             return True
         else:
-            messagebox.showerror("Error", "Usuario o contraseña incorrectos")
             return False
+
+    def get_role(self, username: str):
+        """Return role for given username or None if not found."""
+        try:
+            self.db.cur.execute("SELECT role FROM users WHERE username=?", (username,))
+            res = self.db.cur.fetchone()
+            return res[0] if res else None
+        except Exception:
+            return None
 
     def create(self, user: str, password: str, role: str):
         try:

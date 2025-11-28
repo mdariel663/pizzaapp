@@ -105,6 +105,8 @@ class RPCServerImpl(ServerInterface):
                 return {'id': req_id, 'result': self._handle_sale(method.split('.', 1)[1], params)}
             if method.startswith('user.'):
                 return {'id': req_id, 'result': self._handle_user(method.split('.', 1)[1], params)}
+            if method.startswith('report.'):
+                return {'id': req_id, 'result': self._handle_report(method.split('.', 1)[1], params)}
             return {'id': req_id, 'error': f'Unknown method {method}'}
         except Exception as e:
             return {'id': req_id, 'error': str(e)}
@@ -147,6 +149,10 @@ class RPCServerImpl(ServerInterface):
             return self.dish_service.add_ingredient_to_dish(params.get('dish_id'), params.get('product_id'), params.get('quantity_needed'))
         if action == 'get_ingredients_for_dish':
             return self.dish_service.get_ingredients_for_dish(params.get('dish_id'))
+        if action == 'update':
+            return self.dish_service.update_dish(params.get('name'), params.get('price'), params.get('dish_id'))
+        if action == 'get_by_name':
+            return self.dish_service.get_dish_by_name(params.get('name'))
         raise ValueError('Unknown dish action')
 
     def _handle_sale(self, action, params):
@@ -159,4 +165,46 @@ class RPCServerImpl(ServerInterface):
             return self.user_service.check_login(params.get('username'), params.get('password'))
         if action == 'create':
             return self.user_service.create(params.get('username'), params.get('password'), params.get('role'))
+        if action == 'get_role':
+            # Return role for a username (used by client facade to mirror previous UX)
+            try:
+                self.db.cur.execute("SELECT role FROM users WHERE username=?", (params.get('username'),))
+                r = self.db.cur.fetchone()
+                return r[0] if r else None
+            except Exception:
+                return None
         raise ValueError('Unknown user action')
+
+    def _handle_report(self, action, params):
+        if action == 'summary':
+            try:
+                # Total sales
+                self.db.cur.execute("SELECT SUM(total) FROM sales")
+                total_sales = self.db.cur.fetchone()[0] or 0
+
+                # Cost from dishes
+                self.db.cur.execute("""
+                    SELECT SUM(p.cost_per_unit * di.quantity_needed * s.quantity)
+                    FROM sales s
+                    JOIN dish_ingredients di ON s.dish_id = di.dish_id
+                    JOIN products p ON di.product_id = p.id
+                    WHERE s.dish_id IS NOT NULL AND s.dish_id != 0
+                """)
+                total_cost_dishes = self.db.cur.fetchone()[0] or 0
+
+                # Cost from direct product sales
+                self.db.cur.execute("""
+                    SELECT SUM(p.cost_per_unit * s.quantity)
+                    FROM sales s
+                    JOIN products p ON s.product_id = p.id
+                    WHERE s.product_id IS NOT NULL
+                """)
+                total_cost_products = self.db.cur.fetchone()[0] or 0
+
+                total_cost = total_cost_dishes + total_cost_products
+                profit = total_sales - total_cost
+
+                return {'total_sales': float(total_sales), 'total_cost': float(total_cost), 'profit': float(profit)}
+            except Exception as e:
+                return {'total_sales': 0.0, 'total_cost': 0.0, 'profit': 0.0}
+        raise ValueError('Unknown report action')

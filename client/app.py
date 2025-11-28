@@ -1,26 +1,21 @@
 """Client-side application entry (UI) moved under `client/` for SOLID separation."""
 import ttkbootstrap as ttk
 
-# Model facades (remote clients)
-from models.remote_product import ProductClient
-from models.remote_unit import UnitClient
+# Client-side service facades (RPC)
+from client.services.product_client import ProductClient
+from client.services.unit_client import UnitClient
+from client.services.dish_client import DishClient
+from client.services.sale_client import SaleClient
+from client.services.user_client import UserClient
 from modules.rpc_client import RPCClient
-from models.dish import Dish
-from models.sale import Sale
-from models.user import User
-from modules.config import get_db_path
-from modules.models.abs.database import Database
 
-DB_PATH = get_db_path()
-db = Database(DB_PATH)
-
-# The client consumes remote product/unit via RPC client
+# The client uses RPC only; do not access DB directly here.
 rpc = RPCClient(host='127.0.0.1', port=6000)
 unit_model = UnitClient(rpc)
 product_model = ProductClient(rpc)
-dish_model = Dish(db)
-sale_model = Sale(db, product_model)
-user_model = User(db)
+dish_model = DishClient(rpc)
+sale_model = SaleClient(rpc)
+user_model = UserClient(rpc)
 
 
 class PizzeriaApp:

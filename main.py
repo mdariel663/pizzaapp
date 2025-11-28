@@ -73,19 +73,16 @@ from components.inputs import LabeledEntry
 from components.cards import Card
 
 # Modelos
-from models.dish import Dish
-from models.user import User
-from models.sale import Sale
-from models.remote_product import ProductClient
-from models.remote_unit import UnitClient
+from client.services.product_client import ProductClient
+from client.services.unit_client import UnitClient
+from client.services.dish_client import DishClient
+from client.services.sale_client import SaleClient
+from client.services.user_client import UserClient
 from modules.rpc_server import RPCServer
 from modules.rpc_client import RPCClient
-# Configuración DB
-from modules.models.abs.database import Database
+# Configuración DB (server owns DB). Client will use RPC only.
 from modules.config import get_db_path
-
 DB_PATH = get_db_path()
-db = Database(DB_PATH)
 
 # Parse CLI args: allow running in RPC-only mode with custom port
 parser = argparse.ArgumentParser(add_help=False)
@@ -93,7 +90,8 @@ parser.add_argument('-p', '--port', type=int, help='Start RPC server only on giv
 args, _ = parser.parse_known_args()
 
 # Modelos con inyección de dependencias
-user_model = User(db)
+rpc = RPCClient(host='127.0.0.1', port=6000)
+user_model = UserClient(rpc)
 
 if args.port:
     # RPC-only mode: start server and exit (no UI)
@@ -114,12 +112,12 @@ if args.port:
 rpc_server = RPCServer(DB_PATH, host='127.0.0.1', port=6000)
 rpc_server.start()
 
-# RPC client and remote model facades (adhere to original model API)
+# RPC client and client-side service facades
 rpc = RPCClient(host='127.0.0.1', port=6000)
 unit_model = UnitClient(rpc)
 product_model = ProductClient(rpc)
-dish_model = Dish(db)
-sale_model = Sale(db, product_model)
+dish_model = DishClient(rpc)
+sale_model = SaleClient(rpc)
 
 
 class PizzeriaApp:
@@ -972,33 +970,16 @@ class PizzeriaApp:
     def report_window(self):
         self.clear_window()
         card = Card(self.root, "📈 Reporte de Ganancias Reales")
-
-        self.db = db
-        self.db.cur.execute("SELECT SUM(total) FROM sales")
-        total_sales = self.db.cur.fetchone()[0] or 0
-
-        # Cost from dishes: sum of cost_per_unit * qty_needed * sold_qty
-        self.db.cur.execute("""
-            SELECT SUM(p.cost_per_unit * di.quantity_needed * s.quantity)
-            FROM sales s
-            JOIN dish_ingredients di ON s.dish_id = di.dish_id
-            JOIN products p ON di.product_id = p.id
-            WHERE s.dish_id IS NOT NULL AND s.dish_id != 0
-        """)
-        total_cost_dishes = self.db.cur.fetchone()[0] or 0
-
-        # Cost from direct product sales: cost_per_unit * sold_qty
-        self.db.cur.execute("""
-            SELECT SUM(p.cost_per_unit * s.quantity)
-            FROM sales s
-            JOIN products p ON s.product_id = p.id
-            WHERE s.product_id IS NOT NULL
-        """)
-        total_cost_products = self.db.cur.fetchone()[0] or 0
-
-        total_cost = total_cost_dishes + total_cost_products
-
-        profit = total_sales - total_cost
+        # Request summary from server (server owns the DB)
+        try:
+            summary = rpc.call('report.summary') or {}
+            total_sales = summary.get('total_sales', 0.0)
+            total_cost = summary.get('total_cost', 0.0)
+            profit = summary.get('profit', total_sales - total_cost)
+        except Exception:
+            total_sales = 0.0
+            total_cost = 0.0
+            profit = 0.0
 
         ttk.Label(card, text="📊 Resumen Financiero Real").pack(pady=10)
 

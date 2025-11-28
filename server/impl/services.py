@@ -11,6 +11,8 @@ from models.unit import Unit
 from models.dish import Dish
 from models.sale import Sale
 from models.user import User
+from infrastructure.repositories.user_repository_sqlite import SQLiteUserRepository
+from application.services.user_service import UserService as AppUserService
 
 
 class ProductServiceImpl(ProductService):
@@ -74,6 +76,12 @@ class DishServiceImpl(DishService):
 
     def delete_from_id(self, dish_id: int):
         return self._model.delete_from_id(dish_id)
+    
+    def update_dish(self, name: str, price: float, dish_id: int):
+        return self._model.update_dish(name, price, dish_id)
+
+    def get_dish_by_name(self, name: str):
+        return self._model.get_dish_by_name(name)
 
 
 class SaleServiceImpl(SaleService):
@@ -87,10 +95,12 @@ class SaleServiceImpl(SaleService):
 
 class UserServiceImpl(UserService):
     def __init__(self, db: Database):
-        self._model = User(db)
+        # Use infrastructure repository + application service to follow DDD/SOLID
+        repo = SQLiteUserRepository(db)
+        self._service = AppUserService(repo)
 
     def check_login(self, username: str, password: str) -> bool:
-        return self._model.check_login(username, password)
+        return self._service.check_login(username, password)
 
     def create(self, username: str, password: str, role: str) -> Optional[int]:
-        return self._model.create(username, password, role)
+        return self._service.create(username, password, role)
