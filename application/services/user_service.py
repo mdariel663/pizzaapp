@@ -28,6 +28,11 @@ class UserService:
         pwd_hash = hash_password(password)
         return self._repo.add(username, pwd_hash, role)
 
+    def create(self, username: str, password: str, role: str) -> Optional[int]:
+        # Create domain user and delegate to repository create(user)
+        user = DomainUser(id=None, username=username, password=password, role=role)
+        return self._repo.create(user)
+
     def get_all(self):
         return self._repo.get_all()
 

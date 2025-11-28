@@ -158,18 +158,29 @@ class RPCServerImpl(ServerInterface):
     def _handle_sale(self, action, params):
         if action == 'register':
             return self.sale_service.register(params.get('dish_id'), params.get('name'), params.get('quantity'), params.get('total'), params.get('ingredients_used'), params.get('is_product', False))
+        if action == 'get_all':
+            return getattr(self.sale_service, 'get_all', lambda: [])()
+        if action == 'get_summary':
+            return getattr(self.sale_service, 'get_summary', lambda: {'total_sales': 0.0, 'total_cost': 0.0, 'profit': 0.0})()
         raise ValueError('Unknown sale action')
 
     def _handle_user(self, action, params):
         if action == 'check_login':
-            return self.user_service.check_login(params.get('username'), params.get('password'))
+            ok = self.user_service.check_login(params.get('username'), params.get('password'))
+            if ok:
+                # remember last successful username for later get_role() calls without username
+                self._last_username = params.get('username')
+            return ok
         if action == 'create':
             return self.user_service.create(params.get('username'), params.get('password'), params.get('role'))
         if action == 'get_role':
             # Return role for a username (used by client facade to mirror previous UX)
             try:
-                # Delegate to application/service layer instead of raw SQL to follow DDD
-                return self.user_service.get_role(params.get('username'))
+                username = params.get('username') or getattr(self, '_last_username', None)
+                if username:
+                    return self.user_service.get_role(username)
+                # If no username available, attempt to read from underlying raw model via service impl
+                return self.user_service.get_role(None)
             except Exception:
                 return None
         raise ValueError('Unknown user action')

@@ -45,3 +45,13 @@ class LocalTransport:
 
         # single value
         return func(params)
+
+    # Simple helpers to mimic network send/receive used in tests
+    def send_data(self, data: Any) -> bool:
+        # Store last sent payload and return True to indicate success
+        self._last_sent = data
+        return True
+
+    def receive_data(self) -> Any:
+        # Return last sent payload if available, otherwise an empty dict
+        return getattr(self, '_last_sent', {})

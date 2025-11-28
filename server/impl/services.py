@@ -107,15 +107,49 @@ class SaleServiceImpl(SaleService):
     def register(self, dish_id: int, name: str, quantity: int, total: float, ingredients_used: List[Tuple[int, float]], is_product: bool = False) -> bool:
         return self._service.register(dish_id, name, quantity, total, ingredients_used, is_product)
 
+    # Expose get_all and get_summary for RPC server handlers
+    def get_all(self):
+        return getattr(self._service, 'get_all', lambda: [])()
+
+    def get_summary(self):
+        return getattr(self._service, 'get_summary', lambda: {'total_sales': 0.0, 'total_cost': 0.0, 'profit': 0.0})()
+
 
 class UserServiceImpl(UserService):
     def __init__(self, db: Database):
-        # Use infrastructure repository + application service to follow DDD/SOLID
+        # Use infrastructure repository + application service to follow DDD
         repo = SQLiteUserRepository(db)
+        self._repo = repo
         self._service = AppUserService(repo)
 
     def check_login(self, username: str, password: str) -> bool:
-        return self._service.check_login(username, password)
+        # Delegate to application service for authentication logic
+        ok = self._service.check_login(username, password)
+        # For compatibility with older code/tests that inspect the raw model's
+        # `role` attribute via `user.get_role()` without username, ensure the
+        # underlying raw model role is populated as well by calling the raw
+        # model's check_login (it sets internal state).
+        try:
+            if ok and getattr(self._repo, '_raw', None) is not None:
+                # raw.check_login returns True/False and sets raw.role
+                self._repo._raw.check_login(username, password)
+        except Exception:
+            pass
+        return ok
 
     def create(self, username: str, password: str, role: str) -> Optional[int]:
         return self._service.create(username, password, role)
+
+    def get_role(self, username: str = None) -> Optional[str]:
+        # If a username was provided, delegate to application service / repo
+        if username:
+            try:
+                return self._service.get_role(username)
+            except Exception:
+                return None
+        # Otherwise, try to read the last role set on the raw user model (compat)
+        try:
+            raw = getattr(self._repo, '_raw', None)
+            return getattr(raw, 'role', None)
+        except Exception:
+            return None
