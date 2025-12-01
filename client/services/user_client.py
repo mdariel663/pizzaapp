@@ -5,7 +5,7 @@ class UserClient:
     def __init__(self, rpc: RPCClient):
         self.rpc = rpc
         self.role = None
-
+        
     def check_login(self, username, password):
         ok = self.rpc.call('user.check_login', {'username': username, 'password': password})
         if ok:
@@ -30,15 +30,15 @@ class UserClient:
     def create(self, username, password, role):
         return self.rpc.call('user.create', {'username': username, 'password': password, 'role': role})
 
-    def get_all(self):
-        return self.rpc.call('user.get_all')
-
     def get_role(self):
         # Fetch role from server if we have a username
+        print(self.username)
         if getattr(self, 'role', None) is not None:
             return self.role
         if getattr(self, 'username', None) is None:
             return None
         role = self.rpc.call('user.get_role', {'username': self.username})
         self.role = role
+        print(self.role)
+
         return role

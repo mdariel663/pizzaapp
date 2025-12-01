@@ -1,11 +1,10 @@
 from typing import List, Optional, Tuple
+from modules.models.abs.database import DatabaseManager
 from server.interfaces.product_service import ProductService
 from server.interfaces.unit_service import UnitService
 from server.interfaces.dish_service import DishService
 from server.interfaces.sale_service import SaleService
 from server.interfaces.user_service import UserService
-
-from modules.models.abs.database import Database
 from models.product import Product
 from infrastructure.repositories.product_repository_sqlite import SQLiteProductRepository
 from application.services.product_service import ProductService as AppProductService
@@ -20,7 +19,7 @@ from application.services.sale_service import SaleService as AppSaleService
 
 
 class ProductServiceImpl(ProductService):
-    def __init__(self, db: Database):
+    def __init__(self, db: DatabaseManager):
         repo = SQLiteProductRepository(db)
         self._service = AppProductService(repo)
         # Expose the underlying raw product model so other services (eg. Sale)
@@ -54,7 +53,7 @@ class ProductServiceImpl(ProductService):
 
 
 class UnitServiceImpl(UnitService):
-    def __init__(self, db: Database):
+    def __init__(self, db: DatabaseManager):
         repo = SQLiteUnitRepository(db)
         self._service = AppUnitService(repo)
 
@@ -72,7 +71,7 @@ class UnitServiceImpl(UnitService):
 
 
 class DishServiceImpl(DishService):
-    def __init__(self, db: Database):
+    def __init__(self, db: DatabaseManager):
         repo = SQLiteDishRepository(db)
         self._service = AppDishService(repo)
 
@@ -99,7 +98,7 @@ class DishServiceImpl(DishService):
 
 
 class SaleServiceImpl(SaleService):
-    def __init__(self, db: Database, product_model: Product):
+    def __init__(self, db: DatabaseManager, product_model: Product):
         # Use repository which wraps the raw Sale model (it handles stock updates via product_model)
         repo = SQLiteSaleRepository(db, product_model)
         self._service = AppSaleService(repo)
@@ -116,7 +115,7 @@ class SaleServiceImpl(SaleService):
 
 
 class UserServiceImpl(UserService):
-    def __init__(self, db: Database):
+    def __init__(self, db: DatabaseManager):
         # Use infrastructure repository + application service to follow DDD
         repo = SQLiteUserRepository(db)
         self._repo = repo

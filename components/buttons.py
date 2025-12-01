@@ -35,14 +35,12 @@ class ModernButton(ttk.Button):
         self.bind("<Leave>", self._on_leave)
     
     def _on_enter(self, event):
-        """Visual feedback on hover."""
         if self.cget("state") != "disabled":
-            self.configure(relief="sunken")
-    
-    def _on_leave(self, event):
-        """Reset visual state on leave."""
-        self.configure(relief="raised")
+            self.configure(style="secondary.TButton")  # o cualquier estilo con contraste
 
+    def _on_leave(self, event):
+        self.configure(style="primary.TButton")
+    
 
 class BackButton(ttk.Button):
     """Navigation button for returning to previous screen."""

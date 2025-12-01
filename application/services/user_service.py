@@ -33,9 +33,6 @@ class UserService:
         user = DomainUser(id=None, username=username, password=password, role=role)
         return self._repo.create(user)
 
-    def get_all(self):
-        return self._repo.get_all()
-
     def get_role(self):
         if not self.current_user_id:
             return None

@@ -5,7 +5,7 @@ class Sale:
         self.db = db
         self.product_model = product_model
 
-        self.db.cur.execute("""
+        self.db.execute("""
             CREATE TABLE IF NOT EXISTS sales (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 dish_id INTEGER NOT NULL,
@@ -17,14 +17,13 @@ class Sale:
                 FOREIGN KEY(dish_id) REFERENCES dishes(id)
             )
         """)
-        self.db.conn.commit()
+        
         # Add product_id column to existing table if missing (lightweight migration)
         try:
-            self.db.cur.execute("PRAGMA table_info(sales)")
-            cols = [r[1] for r in self.db.cur.fetchall()]
+            cols = [r[1] for r in self.db.fetchall("PRAGMA table_info(sales)")]
             if 'product_id' not in cols:
-                self.db.cur.execute("ALTER TABLE sales ADD COLUMN product_id INTEGER DEFAULT NULL")
-                self.db.conn.commit()
+                self.db.execute("ALTER TABLE sales ADD COLUMN product_id INTEGER DEFAULT NULL")
+                
         except Exception:
             pass
         logger.info("Tabla 'sales' creada/verificada")
@@ -37,12 +36,12 @@ class Sale:
             # Registrar la venta
             if is_product:
                 # For product sales, keep dish_id as 0 (table requires non-null) and store product_id
-                self.db.cur.execute(
+                self.db.execute(
                     "INSERT INTO sales (dish_id, product_id, dish_name, quantity, total) VALUES (?, ?, ?, ?, ?)",
                     (0, item_id, item_name, quantity, total)
                 )
             else:
-                self.db.cur.execute(
+                self.db.execute(
                     "INSERT INTO sales (dish_id, dish_name, quantity, total) VALUES (?, ?, ?, ?)",
                     (item_id, item_name, quantity, total)
                 )
@@ -50,8 +49,8 @@ class Sale:
             # Para cada ingrediente, obtener stock ACTUAL y descontar
             for product_id, qty_needed_per_unit in ingredients_used:
                 # Obtener stock ACTUAL desde la base de datos (no de caché)
-                self.db.cur.execute("SELECT quantity FROM products WHERE id = ?", (product_id,))
-                result = self.db.cur.fetchone()
+                
+                result = self.db.fetchone("SELECT quantity FROM products WHERE id = ?", (product_id,))
                 if result is None:
                     raise ValueError(f"Insumo ID {product_id} no encontrado")
                 
@@ -62,11 +61,11 @@ class Sale:
                     raise ValueError(f"Stock insuficiente para insumo ID {product_id}")
 
                 new_stock = current_stock - required
-                self.db.cur.execute("UPDATE products SET quantity = ? WHERE id = ?", (new_stock, product_id))
+                self.db.execute("UPDATE products SET quantity = ? WHERE id = ?", (new_stock, product_id))
                 logger.info(f"Insumo ID {product_id}: {current_stock} → {new_stock}")
 
             # Confirmar transacción
-            self.db.conn.commit()
+            
             logger.info(f"Venta registrada: {quantity}x {item_name} = ${total:.2f}")
             return True
 

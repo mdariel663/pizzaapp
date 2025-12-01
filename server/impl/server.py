@@ -1,8 +1,8 @@
 import socket
 import threading
 import json
+from modules.models.abs.database import DatabaseManager
 from utils.logger import logger
-from modules.models.abs.database import Database
 from server.interfaces import ServerInterface
 from server.impl import services as impl_services
 
@@ -21,7 +21,7 @@ class RPCServerImpl(ServerInterface):
     ):
         self.host = host
         self.port = port
-        self.db = Database(db_path)
+        self.db = DatabaseManager(db_path)
 
         # Allow dependency injection of service implementations. If not
         # provided, create default implementations that adapt existing
@@ -189,27 +189,25 @@ class RPCServerImpl(ServerInterface):
         if action == 'summary':
             try:
                 # Total sales
-                self.db.cur.execute("SELECT SUM(total) FROM sales")
-                total_sales = self.db.cur.fetchone()[0] or 0
+                total_sales = self.db.fetchone("SELECT SUM(total) FROM sales")[0] or 0
 
                 # Cost from dishes
-                self.db.cur.execute("""
+                total_cost_dishes = self.db.fetchone("""
                     SELECT SUM(p.cost_per_unit * di.quantity_needed * s.quantity)
                     FROM sales s
                     JOIN dish_ingredients di ON s.dish_id = di.dish_id
                     JOIN products p ON di.product_id = p.id
                     WHERE s.dish_id IS NOT NULL AND s.dish_id != 0
-                """)
-                total_cost_dishes = self.db.cur.fetchone()[0] or 0
+                """)[0] or 0
 
                 # Cost from direct product sales
-                self.db.cur.execute("""
+                
+                total_cost_products = self.db.fetchone("""
                     SELECT SUM(p.cost_per_unit * s.quantity)
                     FROM sales s
                     JOIN products p ON s.product_id = p.id
                     WHERE s.product_id IS NOT NULL
-                """)
-                total_cost_products = self.db.cur.fetchone()[0] or 0
+                """)[0] or 0
 
                 total_cost = total_cost_dishes + total_cost_products
                 profit = total_sales - total_cost

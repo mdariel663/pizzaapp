@@ -6,7 +6,7 @@ from utils.logger import logger
 
 
 class RPCClient:
-    def __init__(self, host='127.0.0.1', port=6000, timeout=5.0):
+    def __init__(self, host='127.0.0.1', port=6000, timeout=10.0):
         self.host = host
         self.port = port
         self.timeout = timeout
@@ -18,6 +18,7 @@ class RPCClient:
         if self._sock:
             return
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        logger.debug(f"Connecting to RPC server at {self.host}:{self.port}")
         s.settimeout(self.timeout)
         s.connect((self.host, self.port))
         self._sock = s

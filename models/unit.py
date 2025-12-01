@@ -1,10 +1,11 @@
+from modules.models.abs.database import DatabaseManager
 from utils.logger import logger
 
 
 class Unit:
-    def __init__(self, db):
+    def __init__(self, db: DatabaseManager):
         self.db = db
-        self.db.cur.execute(
+        self.db.execute(
             """
             CREATE TABLE IF NOT EXISTS units (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -13,12 +14,11 @@ class Unit:
             )
             """
         )
-        self.db.conn.commit()
+        
 
         # Seed common units if table is empty
         try:
-            self.db.cur.execute("SELECT COUNT(1) FROM units")
-            count = self.db.cur.fetchone()[0]
+            count = self.db.fetchone("SELECT COUNT(1) FROM units")[0]
             if count == 0:
                 defaults = ["kg", "g", "L", "ml", "unidad", "pz"]
                 for u in defaults:
@@ -32,28 +32,25 @@ class Unit:
 
     def add(self, name, active=1):
         try:
-            self.db.cur.execute(
+            return self.db.execute(
                 "INSERT INTO units (name, active) VALUES (?, ?)",
                 (name, int(bool(active)))
             )
-            self.db.conn.commit()
-            return self.db.cur.lastrowid
+            
         except Exception as e:
             logger.error(f"Error al agregar unidad {name}: {e}")
             return None
 
     def get_all(self):
-        self.db.cur.execute("SELECT id, name, active FROM units ORDER BY name")
-        return self.db.cur.fetchall()
+        return self.db.fetchall("SELECT id, name, active FROM units ORDER BY name")
 
     def get_active_unit_names(self):
-        self.db.cur.execute("SELECT name FROM units WHERE active = 1 ORDER BY name")
-        return [r[0] for r in self.db.cur.fetchall()]
+        return [r[0] for r in self.db.fetchall("SELECT name FROM units WHERE active = 1 ORDER BY name")]
 
     def set_active(self, unit_name, active=1):
         try:
-            self.db.cur.execute("UPDATE units SET active = ? WHERE name = ?", (int(bool(active)), unit_name))
-            self.db.conn.commit()
+            self.db.execute("UPDATE units SET active = ? WHERE name = ?", (int(bool(active)), unit_name))
+            
             return True
         except Exception as e:
             logger.error(f"Error cambiando estado de unidad {unit_name}: {e}")
