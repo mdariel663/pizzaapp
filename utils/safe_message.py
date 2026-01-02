@@ -1,6 +1,6 @@
 
 import ttkbootstrap as ttk
-import tkinter as _tk
+
 from tkinter import messagebox as _tk_messagebox
 
 # Provide a safe `ttk.dialogs.Messagebox` compatibility wrapper so existing

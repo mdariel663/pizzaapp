@@ -6,7 +6,7 @@ class DishClient:
         self.rpc = rpc
 
     def get_all_dishes(self):
-        return self.rpc.call('dish.get_all')
+        return self.rpc.call('dish.get_all_dishes')
 
     def add_dish(self, name, price):
         return self.rpc.call('dish.add', {'name': name, 'price': price})

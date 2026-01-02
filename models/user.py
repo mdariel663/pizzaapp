@@ -52,6 +52,7 @@ class User:
             "SELECT role FROM users WHERE username=?",
             (username,)
         )
+        print("Result: ", result)
         return result[0] if result else None
 
     def create(self, user: str, password: str, role: str):

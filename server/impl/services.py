@@ -1,4 +1,5 @@
 from typing import List, Optional, Tuple
+from domain.repositories.user_repository import UserRepository
 from modules.models.abs.database import DatabaseManager
 from server.interfaces.product_service import ProductService
 from server.interfaces.unit_service import UnitService
@@ -115,9 +116,8 @@ class SaleServiceImpl(SaleService):
 
 
 class UserServiceImpl(UserService):
-    def __init__(self, db: DatabaseManager):
+    def __init__(self, repo: UserRepository):
         # Use infrastructure repository + application service to follow DDD
-        repo = SQLiteUserRepository(db)
         self._repo = repo
         self._service = AppUserService(repo)
 
@@ -144,7 +144,8 @@ class UserServiceImpl(UserService):
         if username:
             try:
                 return self._service.get_role(username)
-            except Exception:
+            except Exception as e:
+                print("ExceptionGetRole" , e)
                 return None
         # Otherwise, try to read the last role set on the raw user model (compat)
         try:
