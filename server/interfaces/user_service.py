@@ -10,3 +10,7 @@ class UserService(ABC):
     @abstractmethod
     def create(self, username: str, password: str, role: str) -> Optional[int]:
         raise NotImplementedError()
+    
+    @abstractmethod
+    def get_role(self, username: str) -> Optional[str]:
+        raise NotImplementedError()

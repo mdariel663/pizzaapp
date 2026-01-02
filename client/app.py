@@ -132,6 +132,8 @@ class PizzeriaApp:
         if not username or not password:
             ttk.dialogs.Messagebox.show_error("Usuario y contraseña requeridos", "Error")
             return
+        
+        print(self.user_model)
 
         if self.user_model.check_login(username, password):
             logger.info("Usuario '%s' logueado correctamente como '%s'", 
@@ -943,7 +945,13 @@ class PizzeriaApp:
 
 
 def run_ui(rpc):
-    root = ttk.Window(themename="cosmo")
+    # Use standard tkinter window when ttkbootstrap's Window class is not available
+    try:
+        root = ttk.Window(themename="cosmo")
+    except Exception:
+        import tkinter as tk
+        root = tk.Tk()
+        root.title("PizzApp - Gestión de Pizzería")
     PizzeriaApp(root, rpc)
     root.mainloop()
 
@@ -964,4 +972,3 @@ if __name__ == '__main__':
         product_model, unit_model, dish_model, sale_model, user_model = _build_local_clients()
         print("Running with LocalTransport (in-memory DB). Use --rpc to connect to remote server.")
     run_ui()
-
