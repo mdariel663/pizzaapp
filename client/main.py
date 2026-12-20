@@ -1,7 +1,7 @@
 import argparse
 from utils.logger import logger
 from modules.rpc_client import RPCClient
-from client.app import run_ui
+from client.app_new import run_ui
 
 
 def main():
@@ -14,12 +14,11 @@ def main():
     args = parser.parse_args()
 
     if args.local:
-        from client.app import _build_local_clients
+        from client.app_new import _build_local_transport
 
-        product_model, unit_model, dish_model, sale_model, user_model = (
-            _build_local_clients()
-        )
+        transport = _build_local_transport()
         logger.info("Running with LocalTransport (in-memory DB)")
+        run_ui(transport)
     else:
         rpc = RPCClient(host=args.host, port=args.port)
         logger.info(f"Connecting to server at {args.host}:{args.port}")
